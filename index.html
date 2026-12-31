@@ -689,15 +689,8 @@
       transition: border-color 220ms ease, box-shadow 220ms ease;
     }
 
-    .ascii-portrait-wrap:hover,
-    .ascii-portrait-wrap:focus-visible {
+    .ascii-portrait-wrap:hover {
       border-color: var(--text-pure);
-    }
-
-    .ascii-portrait-wrap.is-dragover {
-      border-color: var(--text-pure);
-      border-style: dashed;
-      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.2);
     }
 
     .ascii-portrait-wrap.has-image {
@@ -776,30 +769,6 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-    }
-
-    .portrait-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .portrait-action-btn {
-      font-size: 0.7rem;
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
-      padding: 2px 6px;
-      transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
-    }
-
-    .portrait-action-btn:hover {
-      color: var(--text-pure);
-      border-color: var(--text-pure);
-      background: rgba(var(--accent-rgb), 0.08);
-    }
-
-    .portrait-action-btn[hidden] {
-      display: none;
     }
 
     /* =========================================================================
@@ -1888,19 +1857,14 @@
               </div>
             </div>
 
-            <div class="ascii-portrait-wrap" id="portrait-box" tabindex="0"
-              aria-label="Portrait placeholder — paste, drop, or upload an image">
+            <div class="ascii-portrait-wrap has-image" id="portrait-box" aria-label="Portrait of Aryan Talan">
               <div class="portrait-scanline" aria-hidden="true"></div>
               <div class="portrait-media">
                 <pre class="ascii-art" id="hero-ascii-portrait"></pre>
-                <img class="portrait-img" id="hero-portrait-img" alt="Portrait of Aryan Talan" />
+                <img class="portrait-img" id="hero-portrait-img" src="IMG_1298.jpeg" alt="Portrait of Aryan Talan" />
               </div>
-              <input type="file" id="portrait-file-input" accept="image/*" hidden />
               <div class="ascii-caption">
-                <span id="portrait-caption-text">[PORTRAIT :: PASTE IMG (Ctrl/⌘+V)]</span>
-                <div class="portrait-actions">
-                  <button type="button" class="portrait-action-btn" id="portrait-upload-btn">[upload]</button>
-                </div>
+                <span>[PORTRAIT :: ARYAN_TALAN]</span>
               </div>
             </div>
           </div>
@@ -2135,7 +2099,8 @@
             students (vanilla JS, HTML, CSS) with student &amp; restaurant/admin roles, Google OAuth 2.0 restricted to
             <code>@vitbhopal.ac.in</code>, cart/checkout, 5-stage real-time order tracker with animated progress and ETA
             input, restaurant menu management dashboard, persistent key-value storage with <code>localStorage</code>
-            fallback, and light/dark theming.</li>
+            fallback, and light/dark theming.
+          </li>
           <li><strong>Snack Buy and Sell Website:</strong> Full-stack web app (HTML, CSS, JavaScript) with login page,
             messaging service, dark/light mode, and separate admin and buyer views for adding products and collecting
             user information.</li>
@@ -2186,6 +2151,7 @@
           "B.Tech student in Cloud Computing at VIT Bhopal with strong programming skills and hands-on experience building scalable, full-stack web applications.",
         wit: "I build systems that scale. My sleep schedule, regrettably, does not.",
         resumeUrl: "#resume-modal",
+        portraitImage: "IMG_1298.jpeg",
         asciiPortrait: [
           "+--------------------------------------+",
           "|   ::  ARYAN_TALAN  //  BHOPAL  ::    |",
@@ -2757,111 +2723,27 @@
     }
 
     /* =========================================================================
-       PORTRAIT IMAGE PASTE / DROP / UPLOAD HANDLER
+       DEFAULT PORTRAIT IMAGE (WITH ASCII FALLBACK IF MISSING)
        ========================================================================= */
-    function initPortraitImagePaste() {
+    function initPortraitImage() {
       const box = document.getElementById("portrait-box");
       const img = document.getElementById("hero-portrait-img");
-      const fileInput = document.getElementById("portrait-file-input");
-      const uploadBtn = document.getElementById("portrait-upload-btn");
-      const captionText = document.getElementById("portrait-caption-text");
-      if (!box || !img || !fileInput || !uploadBtn || !captionText) return;
+      if (!box || !img) return;
 
-      const STORAGE_KEY = "aryan_portfolio_portrait_img";
-
-      function setPortraitImage(dataUrl, persist = true, notify = true) {
-        img.src = dataUrl;
-        box.classList.add("has-image");
-        captionText.textContent = "[PORTRAIT :: ARYAN_TALAN]";
-        uploadBtn.hidden = true;
-
-        if (persist) {
-          try {
-            localStorage.setItem(STORAGE_KEY, dataUrl);
-            if (notify) showToast("[PORTRAIT UPDATED ✓]");
-          } catch (e) {
-            if (notify) showToast("[PORTRAIT UPDATED :: too large to save on reload]");
-          }
-        }
+      const defaultSrc = PORTFOLIO_DATA.profile.portraitImage || "IMG_1298.jpeg";
+      if (img.getAttribute("src") !== defaultSrc) {
+        img.src = defaultSrc;
       }
 
-      function loadImageFile(file) {
-        if (!file || !file.type || !file.type.startsWith("image/")) {
-          showToast("[ERROR :: Please paste or select an image file]");
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (typeof reader.result === "string") {
-            setPortraitImage(reader.result, true, true);
-          }
-        };
-        reader.readAsDataURL(file);
+      const showAsciiFallback = () => {
+        box.classList.remove("has-image");
+        box.setAttribute("aria-label", "ASCII art portrait of Aryan Talan");
+      };
+
+      img.addEventListener("error", showAsciiFallback);
+      if (img.complete && img.naturalWidth === 0) {
+        showAsciiFallback();
       }
-
-      try {
-        const savedImg = localStorage.getItem(STORAGE_KEY);
-        if (savedImg) setPortraitImage(savedImg, false, false);
-      } catch (e) { }
-
-      uploadBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        fileInput.click();
-      });
-
-      fileInput.addEventListener("change", () => {
-        const file = fileInput.files && fileInput.files[0];
-        if (file) loadImageFile(file);
-        fileInput.value = "";
-      });
-
-      window.addEventListener("paste", (e) => {
-        const tag = e.target && e.target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
-
-        const cd = e.clipboardData;
-        if (!cd) return;
-
-        if (cd.items) {
-          for (let i = 0; i < cd.items.length; i++) {
-            const item = cd.items[i];
-            if (item.type && item.type.startsWith("image/")) {
-              const file = item.getAsFile();
-              if (file) {
-                e.preventDefault();
-                loadImageFile(file);
-                return;
-              }
-            }
-          }
-        }
-
-        if (cd.files && cd.files.length > 0) {
-          for (let i = 0; i < cd.files.length; i++) {
-            if (cd.files[i].type && cd.files[i].type.startsWith("image/")) {
-              e.preventDefault();
-              loadImageFile(cd.files[i]);
-              return;
-            }
-          }
-        }
-      });
-
-      box.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        box.classList.add("is-dragover");
-      });
-
-      box.addEventListener("dragleave", () => {
-        box.classList.remove("is-dragover");
-      });
-
-      box.addEventListener("drop", (e) => {
-        e.preventDefault();
-        box.classList.remove("is-dragover");
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) loadImageFile(file);
-      });
     }
 
     /* =========================================================================
@@ -3618,7 +3500,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       renderPortfolio();
       initColorTheme();
-      initPortraitImagePaste();
+      initPortraitImage();
       initResumeModal();
       initAsciiMatrix();
       initNavigationAndMicroInteractions();
