@@ -1363,9 +1363,10 @@
       const bootOverlay = document.getElementById("boot-overlay");
       if (!sections.length) return;
 
-      let snapEnabled = false;
+      let snapEnabled = true;
       try {
-        snapEnabled = localStorage.getItem("aryan_portfolio_snap") === "1";
+        const savedSnap = localStorage.getItem("aryan_portfolio_snap");
+        if (savedSnap !== null) snapEnabled = savedSnap === "1";
       } catch (e) { }
 
       let settleTimer = null;
